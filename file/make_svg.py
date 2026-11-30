@@ -1,4 +1,4 @@
-"""사용 설명(발표 겸용) 슬라이드를 SVG(1920×1080)로 만든다. HTML(foreignObject) 없이 글자·도형·그림만 써서
+"""사용 설명서(발표 겸용)를 SVG(1920×1080)로 만든다. HTML(foreignObject) 없이 글자·도형·그림만 써서
 PowerPoint·Keynote·Figma에 넣어도 깨지지 않게. 화면 캡처는 SVG 안에 넣는다(파일 하나만 옮겨도 보이게).
 
     python3 file/make_svg.py     # file/manual 을 다시 만든다(화면 캡처는 file/img, 더미 데이터)
@@ -14,8 +14,8 @@ OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).parent
 W, H, M = 1920, 1080, 128
 TOP, BOT = 252, 968  # 본문 영역(제목줄 아래 ~ 쪽 번호 위)
 FONT = "'Noto Sans KR','Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif"
-BG, INK, BODY, MUTED, ACCENT, LINE, CARD = "#F7F7F5", "#1B1E23", "#4A5059", "#737983", "#2F5BB7", "#E3E5E8", "#FFFFFF"
-NOTE_BG, NOTE_INK = "#EEF3FC", "#2A3F6B"
+# 흰 바탕에 검정·회색만 쓰고, 강조색(남색)은 장 번호에만 쓴다. 상자·그림자·색 띠는 쓰지 않는다.
+BG, INK, BODY, MUTED, ACCENT, RULE, FRAME = "#FFFFFF", "#111111", "#333333", "#6B6B6B", "#1F3A68", "#CFCFCF", "#BDBDBD"
 
 
 def esc(s: str) -> str:
@@ -68,27 +68,26 @@ class Page:
                               f'text-anchor="{anchor}">{esc(ln)}</text>')
         return len(lines) * size * lh
 
-    def rect(self, x, y, w, h, fill=CARD, stroke=None, r=16, sw=2):
+    def rect(self, x, y, w, h, fill=BG, stroke=None, r=0, sw=2):
         st = f' stroke="{stroke}" stroke-width="{sw}"' if stroke else ""
         self.parts.append(f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" rx="{r}" fill="{fill}"{st}/>')
 
-    def image(self, name, x, y, w, h, crop=None, r=18):
+    def image(self, name, x, y, w, h, crop=None, r=0, valign="middle"):
         """(x,y,w,h) 칸 안에 비율을 지켜 가운데 놓는다. crop=(sx,sy,sw,sh)는 원본 픽셀 기준 잘라 쓰기."""
         data = (IMG / name).read_bytes()
         iw, ih = struct.unpack(">II", data[16:24])
         sx, sy, sw, sh = crop or (0, 0, iw, ih)
         scale = min(w / sw, h / sh)
         dw, dh = sw * scale, sh * scale
-        dx, dy = x + (w - dw) / 2, y + (h - dh) / 2
+        dx, dy = x + (w - dw) / 2, (y if valign == "top" else y + (h - dh) / 2)
         self.n += 1
         cid = f"c{self.n}"
         self.defs.append(f'<clipPath id="{cid}"><rect x="{dx:.1f}" y="{dy:.1f}" width="{dw:.1f}" height="{dh:.1f}" rx="{r}"/></clipPath>')
-        self.parts.append(f'<rect x="{dx + 4:.1f}" y="{dy + 12:.1f}" width="{dw:.1f}" height="{dh:.1f}" rx="{r}" fill="#16191E" opacity="0.07"/>')
         b64 = base64.b64encode(data).decode()
         self.parts.append(f'<g clip-path="url(#{cid})"><rect x="{dx:.1f}" y="{dy:.1f}" width="{dw:.1f}" height="{dh:.1f}" fill="#FFFFFF"/>'
                           f'<svg x="{dx:.1f}" y="{dy:.1f}" width="{dw:.1f}" height="{dh:.1f}" viewBox="{sx} {sy} {sw} {sh}">'
                           f'<image width="{iw}" height="{ih}" href="data:image/png;base64,{b64}"/></svg></g>')
-        self.parts.append(f'<rect x="{dx:.1f}" y="{dy:.1f}" width="{dw:.1f}" height="{dh:.1f}" rx="{r}" fill="none" stroke="{LINE}" stroke-width="2"/>')
+        self.parts.append(f'<rect x="{dx:.1f}" y="{dy:.1f}" width="{dw:.1f}" height="{dh:.1f}" rx="{r}" fill="none" stroke="{FRAME}" stroke-width="1.5"/>')
         return dx, dy, dw, dh
 
     def svg(self, label: str) -> str:
@@ -97,64 +96,53 @@ class Page:
                 f'<g font-family="{FONT}">{"".join(self.parts)}</g></svg>')
 
 
+def rule(p: Page, x1, y, x2, color=RULE, w=1.5):
+    p.parts.append(f'<line x1="{x1}" y1="{y:.1f}" x2="{x2}" y2="{y:.1f}" stroke="{color}" stroke-width="{w}"/>')
+
+
 def title_bar(p: Page, no: str, title: str):
-    p.text(M, 96, no, 28, 700, ACCENT)
-    p.text(M + (64 if no else 0), 92, title, 44, 700, INK)
-    p.parts.append(f'<line x1="{M}" y1="172" x2="{W - M}" y2="172" stroke="{INK}" stroke-width="3"/>')
+    if no:
+        p.text(M, 92, no, 40, 700, ACCENT)
+    p.text(M + (width(no, 40) + 24 if no else 0), 92, title, 40, 700, INK)
+    rule(p, M, 168, W - M, INK, 2)
 
 
 def page_no(p: Page, n: int):
-    p.text(W - M, H - 66, str(n), 22, 500, MUTED, anchor="end")
+    p.text(W - M, H - 66, str(n), 20, 400, MUTED, anchor="end")
 
 
-def note_box(p: Page, x, w, s, bottom) -> float:
-    """아래 끝을 bottom에 맞춘 참고 상자. 반환: 상자 위쪽 y."""
-    lines = wrap(s, 24, w - 56)
-    h = len(lines) * 36 + 40
-    p.rect(x, bottom - h, w, h, fill=NOTE_BG, r=12)
-    p.text(x + 28, bottom - h + 22, s, 24, 400, NOTE_INK, w - 56)
+def note(p: Page, x, w, s, bottom) -> float:
+    """아래 끝을 bottom에 맞춘 ※ 참고 문구. 반환: 문구 위쪽 y."""
+    h = len(wrap(s, 24, w)) * 36
+    p.text(x, bottom - h, s, 24, 400, MUTED, w)
     return bottom - h
 
 
 def steps(p: Page, x, y0, y1, w, items, size=28):
-    """번호 붙은 단계 카드를 y0~y1 높이에 고르게 채운다."""
-    tw = w - 112
-    ths = [len(wrap(s, size, tw)) * size * 1.5 for s in items]
-    n, gap = len(items), 18
-    pad = (y1 - y0 - gap * (n - 1) - sum(ths)) / n
-    pad = max(36, min(pad, 120))
-    gap = (y1 - y0 - sum(ths) - pad * n) / max(n - 1, 1) if n > 1 else 0
-    y = y0
-    for i, (s, th) in enumerate(zip(items, ths), 1):
-        h = th + pad
-        p.rect(x, y, w, h, fill=CARD, stroke=LINE, r=14)
-        cy = y + h / 2
-        p.parts.append(f'<circle cx="{x + 50}" cy="{cy:.1f}" r="24" fill="{ACCENT}"/>')
-        p.text(x + 50, cy - 24 * 0.56, str(i), 24, 700, "#FFFFFF", anchor="middle")
-        p.text(x + 92, y + (h - (th - size * 0.5)) / 2 - size * 0.12, s, size, 400, INK, tw)
-        y += h + gap
+    """번호 붙은 단계를 y0~y1에 같은 높이의 행으로 나누고 행 사이에 가는 선을 긋는다."""
+    rh = (y1 - y0) / len(items)
+    for i, s in enumerate(items):
+        y = y0 + i * rh
+        p.text(x, y + 26, str(i + 1), size, 700, INK)
+        p.text(x + 52, y + 26, s, size, 400, BODY, w - 52)
+        rule(p, x, y + rh, x + w)
+    rule(p, x, y0, x + w, INK, 2)
 
 
-# ---------------- 사용 설명 ----------------
-VIDEOS = [  # (제목, 파일, 길이, 흐름, 미리보기 그림)
-    ("관리자 사용 영상", "file/video/관리자_사용영상.mp4", "0분 56초",
-     "로그인 → 선수 관리 → 선수 등록 → 경기 기록 입력 → 단계 설정 → 자료 내려받기", "video-admin.png"),
-    ("선수 사용 영상", "file/video/선수_사용영상.mp4", "1분 09초",
-     "로그인 → 주간 교육 수강·퀴즈 → 금지약물 질의(판정 카드·출처) → 학습 기록", "video-athlete.png"),
+# ---------------- 사용 설명서 ----------------
+VIDEOS = [  # (제목, 파일, 길이, 순서, 미리보기 그림)
+    ("관리자 사용 영상", "file/video/관리자_사용영상.mp4", "56초",
+     "로그인, 선수 관리, 선수 등록, 경기 기록 입력, 단계 설정, 자료 내려받기 순서로 시연", "video-admin.png"),
+    ("선수 사용 영상", "file/video/선수_사용영상.mp4", "1분 9초",
+     "로그인, 주간 교육 수강과 퀴즈, 금지약물 질의, 학습 기록 확인 순서로 시연", "video-athlete.png"),
 ]
 
-TOC = [
-    ("1", "접속 방법", "데모 주소 접속 및 로그인", []),
-    ("2", "관리자 기능", "", [("2.1", "선수 등록", "이름·출생연도 입력, 로그인 코드 발급"),
-                            ("2.2", "경기 기록 입력", "대회 기록 입력, 예측 및 단계 자동 재산정"),
-                            ("2.3", "진행 현황 확인 및 자료 내려받기", "선수별 이수·퀴즈·질의 현황, 엑셀(CSV)"),
-                            ("2.4", "단계 설정", "단계별 주당 교육 수, 깜짝 퀴즈 확률")]),
-    ("3", "선수 기능", "", [("3.1", "주간 교육 수강", "교육 설명문 확인 및 퀴즈 풀이"),
-                          ("3.2", "금지약물 질의", "약 이름 질의, 금지목록 판정 카드"),
-                          ("3.3", "학습 기록 확인", "정답률, 오답 다시 풀기, 지난 질문")]),
-    ("4", "유의 사항", "데모 환경, AI 답변, 권장 환경", []),
-    ("5", "사용 영상", "관리자·선수 사용 영상 2편", []),
-]
+TOC_L = [("1", "접속 방법", 3, []),
+         ("2", "관리자 기능", None, [("2.1", "선수 등록", 4), ("2.2", "경기 기록 입력", 5),
+                                   ("2.3", "진행 현황 확인 및 자료 내려받기", 6), ("2.4", "단계 설정", 7)])]
+TOC_R = [("3", "선수 기능", None, [("3.1", "주간 교육 수강", 8), ("3.2", "금지약물 질의", 9), ("3.3", "학습 기록 확인", 10)]),
+         ("4", "유의 사항", 11, []),
+         ("5", "사용 영상", 12, [])]
 
 
 def manual() -> list[tuple[str, Page]]:
@@ -167,151 +155,143 @@ def manual() -> list[tuple[str, Page]]:
 
     # 표지
     p = Page()
-    p.rect(0, 0, 24, H, fill=ACCENT, r=0)
-    p.text(M, 372, "사용 설명서", 30, 700, ACCENT)
-    p.text(M, 432, "도핑 예방 교육 플랫폼", 80, 700, INK)
-    p.text(M, 560, "관리자 및 선수용 화면 사용 방법", 34, 400, "#3A3F47")
-    p.image("pc-home.png", 1000, 200, W - M - 1000, 680, (180, 0, 2520, 1800))
+    p.text(M, 380, "도핑 예방 교육 플랫폼", 76, 700, INK)
+    p.text(M, 492, "사용 설명서", 44, 400, BODY)
+    rule(p, M, 600, W - M, INK, 2)
+    p.text(M, 632, "관리자 및 선수 화면 사용 방법", 28, 400, MUTED)
     add("01-표지", p)
 
-    # 목차: 세 칸(1·4·5 | 2 | 3)
+    # 목차: 두 단
     p = Page()
     title_bar(p, "", "목차")
-    cw, g = (W - 2 * M - 2 * 40) / 3, 40
-    xs = [M + i * (cw + g) for i in range(3)]
+    cw = (W - 2 * M - 160) / 2
 
-    def toc_card(x, y, h, no, title, desc, subs):
-        p.rect(x, y, cw, h, fill=CARD, stroke=LINE, r=16)
-        p.text(x + 36, y + 34, no + ".", 32, 700, ACCENT)
-        p.text(x + 84, y + 34, title, 32, 700, INK)
-        if desc:
-            p.text(x + 84, y + 92, desc, 24, 400, MUTED, cw - 120)
-        if subs:
-            step = (h - 140) / len(subs)
-            for i, (sn, st, sd) in enumerate(subs):
-                yy = y + 120 + i * step
-                p.parts.append(f'<line x1="{x + 36}" y1="{yy:.1f}" x2="{x + cw - 36}" y2="{yy:.1f}" stroke="{LINE}" stroke-width="2"/>')
-                p.text(x + 36, yy + 26, sn, 26, 700, MUTED)
-                p.text(x + 100, yy + 26, st, 27, 700, INK, cw - 136)
-                p.text(x + 100, yy + 72, sd, 22, 400, MUTED, cw - 136)
+    def toc_col(x, groups):
+        y = TOP + 8
+        for no, t, pg, subs in groups:
+            p.text(x, y, no, 32, 700, ACCENT)
+            p.text(x + 56, y, t, 32, 700, INK)
+            if pg:
+                p.text(x + cw, y + 4, str(pg), 28, 400, MUTED, anchor="end")
+            y += 76
+            for sn, st, spg in subs:
+                p.text(x + 56, y, sn, 28, 400, MUTED)
+                p.text(x + 130, y, st, 28, 400, BODY)
+                p.text(x + cw, y, str(spg), 28, 400, MUTED, anchor="end")
+                y += 64
+            rule(p, x, y + 8, x + cw)
+            y += 52
 
-    small = [t for t in TOC if not t[3]]
-    sh = (BOT - TOP - 2 * 28) / 3
-    for i, t in enumerate(small):
-        toc_card(xs[0], TOP + i * (sh + 28), sh, *t)
-    toc_card(xs[1], TOP, BOT - TOP, *TOC[1])
-    toc_card(xs[2], TOP, BOT - TOP, *TOC[2])
+    toc_col(M, TOC_L)
+    toc_col(M + cw + 160, TOC_R)
     add("02-목차", p)
 
-    def task(no, title, items, imgs, name, note=None):
-        """왼쪽: 단계 카드(아래 참고 상자), 오른쪽: 화면. imgs = [(그림, crop|None), ...]"""
+    def task(no, title, items, imgs, name, nt=None):
+        """왼쪽: 단계(아래 ※ 참고), 오른쪽: 화면. imgs = [(그림, crop|None), ...]"""
         p = Page()
         title_bar(p, no, title)
-        lw = 660
-        y1 = note_box(p, M, lw, note, BOT) - 24 if note else BOT
+        lw = 680
+        y1 = note(p, M, lw, nt, BOT) - 28 if nt else BOT
         steps(p, M, TOP, y1, lw, items)
-        rx = M + lw + 64
+        rx = M + lw + 80
         rw = W - M - rx
         if len(imgs) == 1:
-            p.image(imgs[0][0], rx, TOP, rw, BOT - TOP, imgs[0][1])
+            p.image(imgs[0][0], rx, TOP, rw, BOT - TOP, imgs[0][1], valign="top")
         else:
-            iw = (rw - 48) / 2
+            iw = (rw - 40) / 2
             for i, (im, cr) in enumerate(imgs):
-                p.image(im, rx + i * (iw + 48), TOP, iw, BOT - TOP, cr)
+                p.image(im, rx + i * (iw + 40), TOP, iw, BOT - TOP, cr, valign="top")
         add(name, p)
 
-    task("1.", "접속 방법",
-         ["웹 브라우저에서 [데모 주소] 접속",
-          "로그인 화면 우측 [데모 코드] 목록에서 관리자 또는 선수 선택",
-          "실제 운영 시 관리자가 발급한 로그인 코드 입력 후 [로그인] 클릭",
-          "PC·휴대폰 모두 같은 웹 주소로 접속(별도 앱 설치 없음)",
-          "최초 접속 시 표시되는 안내 화면 확인 또는 [건너뛰기] 클릭"],
+    task("1", "접속 방법",
+         ["웹 브라우저에서 [데모 주소]로 접속",
+          "로그인 화면 오른쪽 [데모 코드] 목록에서 관리자 또는 선수를 선택",
+          "운영 시에는 관리자가 발급한 로그인 코드를 입력하여 로그인",
+          "PC와 휴대폰 모두 같은 주소로 접속하며, 별도 앱 설치는 필요 없음",
+          "첫 접속 시 사용 안내가 표시되며, [건너뛰기]로 넘어갈 수 있음"],
          [("login.png", (150, 110, 2580, 1560))], "03-접속-방법",
-         note="※ 로그인 코드는 대·소문자를 구분하지 않으며, 안내문 전체를 붙여 넣어도 코드가 인식됨")
+         nt="※ 로그인 코드는 대소문자를 구분하지 않으며, 받은 안내문을 통째로 붙여 넣어도 인식됨")
     task("2.1", "선수 등록",
          ["[선수 관리] 화면에서 [선수 등록] 클릭",
-          "이름 및 출생연도 입력 후 [등록하고 코드 받기] 클릭",
-          "발급된 로그인 코드를 [복사], [안내문 복사], [카톡·문자로 보내기] 중 하나로 선수에게 전달",
-          "전달 완료 후 [닫기] 클릭"],
+          "이름과 출생연도를 입력하고 [등록하고 코드 받기] 클릭",
+          "발급된 로그인 코드나 안내문을 복사하여 선수에게 전달(카카오톡, 문자 공유 가능)",
+          "전달 후 [닫기] 클릭"],
          [("admin-register.png", None)], "04-선수-등록",
-         note="※ 로그인 코드는 등록 직후에만 확인 가능함. 분실 시 선수 상세 화면의 [로그인 코드 새로 발급]으로 재발급")
+         nt="※ 로그인 코드는 등록 직후에만 볼 수 있음. 분실 시 선수 상세 화면에서 새로 발급")
     task("2.2", "경기 기록 입력",
-         ["[선수 관리] 표에서 해당 선수 이름 클릭",
-          "[경기 기록] 항목에 대회 연월, 대회 구분, 계체, 인상, 용상 입력",
-          "[추가] 클릭 시 경기력 예측 및 전체 선수 단계 자동 재산정",
-          "잘못 입력한 기록은 행 우측 삭제 버튼으로 삭제"],
+         ["[선수 관리] 표에서 선수 이름 클릭",
+          "[경기 기록]에 대회 연월, 대회 구분, 계체, 인상, 용상을 입력",
+          "[추가]를 누르면 경기력 예측과 전체 선수의 단계가 다시 계산됨",
+          "잘못 입력한 기록은 해당 행의 삭제 버튼으로 삭제"],
          [("admin-records.png", None)], "05-경기-기록-입력",
-         note="※ 예측에는 대회 기록 3건(마지막 1건 + 이전 2건) 이상이 필요하며, 기록이 부족한 선수는 가장 낮은 단계로 배정됨")
+         nt="※ 예측에는 대회 기록이 3건 이상 필요함. 기록이 부족한 선수는 가장 낮은 단계에 배정됨")
     task("2.3", "진행 현황 확인 및 자료 내려받기",
-         ["[선수 관리] 표에서 단계, 실제−예측, 이번 주 진행, 이수, 퀴즈, 질의 수 확인",
-          "선수 이름 클릭 시 경기 기록, 예측 결과, 퀴즈·질의 내역 확인",
-          "[엑셀(CSV)로 받기]에서 선수별 요약, 퀴즈 풀이, 교육 이수, 질문과 답, 경기 기록 중 선택하여 내려받기"],
+         ["[선수 관리] 표에서 선수별 단계, 실제−예측 차이, 이번 주 진행 상황, 이수 및 퀴즈 현황 확인",
+          "선수 이름을 누르면 경기 기록, 예측 결과, 퀴즈와 질의 내역을 볼 수 있음",
+          "[엑셀(CSV)로 받기]에서 선수별 요약, 퀴즈 풀이, 교육 이수, 질문과 답, 경기 기록 중 필요한 자료를 내려받기"],
          [("admin-table.png", (150, 110, 2580, 1690))], "06-진행-현황",
-         note="※ 교육 이수 및 퀴즈 기록에는 당시 단계가 함께 저장되어 단계별 비교가 가능함")
+         nt="※ 교육 이수와 퀴즈 기록에는 당시 단계가 함께 저장되어 단계별 비교가 가능함")
     task("2.4", "단계 설정",
          ["상단 메뉴에서 [단계 설정] 클릭",
-          "단계별 주당 교육 수, 깜짝 퀴즈 확률, 회당 문항 수 입력",
-          "필요 시 [단계 추가] 또는 [가장 높은 단계 빼기]로 단계 수 조정",
+          "단계별로 주당 교육 수, 깜짝 퀴즈 확률, 회당 문항 수를 입력",
+          "필요하면 [단계 추가] 또는 [가장 높은 단계 빼기]로 단계 수를 조정",
           "[저장하고 단계 다시 나누기] 클릭"],
          [("admin-settings.png", (150, 110, 2580, 1690))], "07-단계-설정",
-         note="※ 변경된 교육 수는 다음 주(월요일)부터 적용됨")
+         nt="※ 바뀐 교육 수는 다음 주 월요일부터 적용됨")
     task("3.1", "주간 교육 수강",
-         ["선수 코드로 로그인 후 [첫 교육 듣기] 또는 [다음 교육 듣기] 클릭",
-          "교육 설명문 확인(밑줄 표시 용어는 클릭 시 풀이 표시)",
-          "하단 객관식 퀴즈 1문항 풀이 시 해당 교육 완료 처리",
-          "[다음 교육]으로 이번 주 교육 계속 수강"],
+         ["선수 코드로 로그인한 뒤 [첫 교육 듣기] 또는 [다음 교육 듣기] 클릭",
+          "교육 내용 확인(밑줄 친 용어를 누르면 풀이 표시)",
+          "아래 객관식 퀴즈 1문항을 풀면 해당 교육이 완료됨",
+          "[다음 교육]을 눌러 이번 주 교육을 이어서 수강"],
          [("pc-lesson.png", (560, 170, 1760, 1940))], "08-주간-교육-수강",
-         note="※ 하루 첫 접속 시 이미 이수한 교육에서 깜짝 퀴즈가 출제될 수 있음")
+         nt="※ 하루 첫 접속 시, 이미 들은 교육에서 깜짝 퀴즈가 나올 수 있음")
     task("3.2", "금지약물 질의",
          ["상단 메뉴에서 [질문하기] 클릭",
-          "약 이름(제품명·성분명) 또는 규정 관련 질문 입력 후 전송",
-          "답변 하단 [2026 금지목록 판정] 카드에서 제품·성분별 금지 여부 확인",
-          "답변에 사용한 교육 및 출처 확인"],
+          "약 이름(제품명 또는 성분명)이나 규정에 관한 질문을 입력",
+          "답변 아래 [2026 금지목록 판정]에서 제품별, 성분별 금지 여부 확인",
+          "답변에 사용된 교육과 출처 확인"],
          [("pc-ask.png", (1040, 128, 1480, 1672)), ("pc-ask-card.png", (1040, 128, 1480, 1672))], "09-금지약물-질의",
-         note="※ 금지 여부는 판정 카드 기준으로 확인. 답변 문장과 다를 경우 판정 카드를 따름")
+         nt="※ 금지 여부는 판정 카드를 기준으로 함. 답변 문장과 다르면 판정 카드를 따름")
     task("3.3", "학습 기록 확인",
          ["상단 메뉴에서 [내 학습 기록] 클릭",
-          "완료한 교육 수 및 첫 시도 정답률 확인",
-          "[오답 다시 풀기]에서 틀린 문제 재풀이",
-          "[지난 질문]에서 이전 질의 및 답변 확인"],
+          "완료한 교육 수와 첫 시도 정답률 확인",
+          "[오답 다시 풀기]에서 틀린 문제를 다시 풀이",
+          "[지난 질문]에서 이전 질문과 답변 확인"],
          [("history.png", (180, 0, 1240, 810))], "10-학습-기록-확인")
 
-    # 유의 사항: 2×3 칸
+    # 유의 사항: 표
     p = Page()
-    title_bar(p, "4.", "유의 사항")
-    notes = [("데모 환경", "매일 초기화되며, 가상 선수 100명의 경기 기록이 입력되어 있음"),
-             ("AI 답변", "생성형 AI가 교육 자료를 근거로 작성. 금지 여부는 금지목록 규칙에 따른 판정 카드를 따름"),
-             ("선수 화면", "단계 및 순위는 표시되지 않으며, 주간 교육 개수만 표시됨"),
-             ("단계의 의미", "교육량을 정하는 기준이며, 도핑 여부 판정과 무관함"),
-             ("로그인 코드", "분실 시 관리자가 선수 상세 화면에서 재발급"),
-             ("권장 환경", "최신 Chrome·Safari·Edge 브라우저, 휴대폰·PC 모두 지원")]
-    g = 32
-    cw, ch = (W - 2 * M - 2 * g) / 3, (BOT - TOP - g) / 2
-    for i, (t, s) in enumerate(notes):
-        x, y = M + (i % 3) * (cw + g), TOP + (i // 3) * (ch + g)
-        p.rect(x, y, cw, ch, fill=CARD, stroke=LINE, r=16)
-        p.rect(x, y + 40, 8, 48, fill=ACCENT, r=0)
-        p.text(x + 40, y + 44, t, 32, 700, INK)
-        p.text(x + 40, y + 120, s, 27, 400, BODY, cw - 80, lh=1.6)
+    title_bar(p, "4", "유의 사항")
+    rows = [("데모 환경", "매일 초기화되며, 가상 선수 100명의 경기 기록이 들어 있음"),
+            ("AI 답변", "생성형 AI가 교육 자료를 근거로 작성함. 금지 여부는 금지목록 규칙에 따른 판정 카드를 따름"),
+            ("선수 화면", "단계와 순위는 보이지 않고, 주간 교육 개수만 표시됨"),
+            ("단계", "교육량을 정하는 기준이며, 도핑 여부와는 관계없음"),
+            ("로그인 코드", "분실 시 관리자가 선수 상세 화면에서 다시 발급"),
+            ("권장 환경", "최신 Chrome, Safari, Edge 브라우저(PC, 휴대폰)")]
+    rh = (BOT - TOP) / len(rows)
+    rule(p, M, TOP, W - M, INK, 2)
+    for i, (k, v) in enumerate(rows):
+        y = TOP + i * rh
+        p.text(M + 8, y + (rh - 30) / 2 - 4, k, 30, 700, INK)
+        p.text(M + 360, y + (rh - 30) / 2 - 4, v, 30, 400, BODY, W - 2 * M - 360)
+        rule(p, M, y + rh, W - M, INK if i == len(rows) - 1 else RULE, 2 if i == len(rows) - 1 else 1.5)
     add("11-유의-사항", p)
 
     # 사용 영상
     p = Page()
-    title_bar(p, "5.", "사용 영상")
-    g = 64
+    title_bar(p, "5", "사용 영상")
+    g = 80
     vw = (W - 2 * M - g) / 2
-    vh = vw * 9 / 16
+    vh = vw * 810 / 1600
     for i, (t, f, d, flow, thumb) in enumerate(VIDEOS):
         x = M + i * (vw + g)
-        dx, dy, dw, dh = p.image(thumb, x, TOP, vw, vh, r=14)
-        cx, cy = dx + dw / 2, dy + dh / 2
-        p.parts.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="52" fill="#16191E" opacity="0.72"/>'
-                       f'<polygon points="{cx - 16:.1f},{cy - 26:.1f} {cx - 16:.1f},{cy + 26:.1f} {cx + 28:.1f},{cy:.1f}" fill="#FFFFFF"/>')
-        y = TOP + vh + 40
-        p.text(x, y, t, 34, 700, INK)
-        p.text(x + width(t, 34) + 20, y + 8, d, 26, 400, MUTED)
-        p.text(x, y + 66, flow, 26, 400, BODY, vw, lh=1.6)
-        p.text(x, y + 186, f, 22, 400, MUTED)
+        p.image(thumb, x, TOP, vw, vh, valign="top")
+        y = TOP + vh + 48
+        p.text(x, y, t, 32, 700, INK)
+        p.text(x + width(t, 32) + 24, y + 4, d, 28, 400, MUTED)
+        rule(p, x, y + 68, x + vw)
+        p.text(x, y + 96, flow, 26, 400, BODY, vw, lh=1.6)
+        p.text(x, y + 200, f, 22, 400, MUTED)
     add("12-사용-영상", p)
     return out
 
