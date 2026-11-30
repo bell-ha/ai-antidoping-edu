@@ -17,7 +17,7 @@ from app.model import predict
 from app.program import lessons, quiz, tiers
 from app.model.adapter import MODEL_LABEL, SOURCE
 from app.schemas import (AthleteCreate, AthleteDetail, AthleteRow, AthleteUpdate, ChatLog, ChecklistItem, ChecklistVisibility, IssuedCode, LessonLog,
-                         LessonReview, OnboardingDone, Overview, ProgramSettings, QuizLog, RecordInput, StartChecklist)
+                         OnboardingDone, Overview, ProgramSettings, QuizLog, RecordInput, StartChecklist)
 
 router = APIRouter(prefix="/api/admin", dependencies=[Depends(admin)])
 CODE_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789"  # 헷갈리는 글자(l·1·o·0·i) 뺌
@@ -267,32 +267,6 @@ def _category(lesson_id: str) -> str:
     return lessons.meta(lesson_id)["category"] if lessons.exists(lesson_id) else ""
 
 
-# ---------- 사람 검토(교육 자료 화면) ----------
-# 화면에서 누른 표시는 운영 DB에만 남는다. 레슨 파일의 reviewed: true는 사람이 scripts/apply_reviews.py로 반영한다.
-
-@router.get("/reviews", response_model=dict[str, LessonReview])
-def reviews() -> dict[str, LessonReview]:
-    with db.connect() as con:
-        return {r["lesson_id"]: LessonReview(status=r["status"], note=r["note"], at=r["at"])
-                for r in con.execute("SELECT * FROM lesson_reviews")}
-
-
-@router.put("/reviews/{lesson_id}", response_model=LessonReview)
-def set_review(lesson_id: str, body: LessonReview, request: Request) -> LessonReview:
-    if not lessons.exists(lesson_id):
-        raise HTTPException(404, "교육을 찾지 못했어요.")
-    with db.connect() as con:
-        if body.status == "none":
-            con.execute("DELETE FROM lesson_reviews WHERE lesson_id = ?", (lesson_id,))
-            return LessonReview(status="none")
-        at = db.now_iso()
-        con.execute("""INSERT INTO lesson_reviews (lesson_id, status, note, admin_id, at) VALUES (?, ?, ?, ?, ?)
-                       ON CONFLICT(lesson_id) DO UPDATE SET status = excluded.status, note = excluded.note,
-                       admin_id = excluded.admin_id, at = excluded.at""",
-                    (lesson_id, body.status, (body.note or "").strip() or None, admin_id(request), at))
-    return LessonReview(status=body.status, note=body.note, at=at)
-
-
 @router.get("/checklist", response_model=StartChecklist)
 def checklist(request: Request) -> StartChecklist:
     """관리자 시작 체크리스트. 각 항목이 끝났는지는 실제 데이터로 정한다(체크를 따로 저장하지 않음)."""
@@ -302,10 +276,8 @@ def checklist(request: Request) -> StartChecklist:
         with_records = n("SELECT COUNT(DISTINCT r.athlete_id) FROM records r JOIN athletes a ON a.id = r.athlete_id WHERE a.active = 1")
         tiered = n("SELECT COUNT(*) FROM tier_assignments WHERE batch = (SELECT MAX(batch) FROM tier_assignments)")
         settings_saved = n("SELECT COUNT(*) FROM settings WHERE changed_by IS NOT NULL")
-        reviewed = n("SELECT COUNT(*) FROM lesson_reviews")
         seen = {r["kind"] for r in con.execute("SELECT kind FROM onboarding WHERE role = 'admin' AND user_id = ?",
                                                 (admin_id(request) or 0,))}
-    total = len(lessons.curriculum())
     return StartChecklist(hidden="checklist" in seen, intro_done="intro" in seen, items=[
         ChecklistItem(key="athletes", label="선수 등록", done=athletes > 0, detail=f"{athletes}명 · 등록하면 로그인 코드가 나와요",
                       link="/admin"),
@@ -315,8 +287,6 @@ def checklist(request: Request) -> StartChecklist:
                       detail=f"{tiered}명 배정 · 기록을 넣거나 지우면 모델이 돌고 자동으로 다시 나눠요", link=""),
         ChecklistItem(key="settings", label="단계 설정 확인", done=settings_saved > 0,
                       detail="단계 수와 단계별 주당 교육 수·퀴즈 빈도를 확인하고 저장", link="/admin/settings"),
-        ChecklistItem(key="reviews", label="교육 자료 검토", done=reviewed >= total, detail=f"{reviewed} / {total}개 검토(모두 검토하면 완료)",
-                      link="/library"),
     ])
 
 

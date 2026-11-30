@@ -52,7 +52,7 @@ const LANES: Lane[] = [
       { label: "깜짝 퀴즈", kind: "rule" },
     ],
     sources: [
-      { label: "교육 300개", detail: "WADA ISE·Athlete Curriculum·ADEL 구조 · KADA 자료 근거 · 규정·금지목록과 대조 · 관리자가 사람 검토", kind: "data" },
+      { label: "교육 300개", detail: "WADA ISE·Athlete Curriculum·ADEL 구조 · KADA 자료 근거 · 규정·금지목록·원문과 두 차례 대조", kind: "data" },
       { label: "학습 기록", detail: "이수 · 정답/오답 · 오답 다시 풀기 · 접속 (운영 DB)", kind: "data" },
     ],
     note: "단계가 높을수록 한 주 교육 수 · 퀴즈 확률 · 문항 수가 많음 · 깜짝 퀴즈는 배운 교육에서만 · 관리자도 이수·오답을 봄",
@@ -110,7 +110,7 @@ const STACK = [
   { layer: "경기력 예측", tech: "연구진 RNN 가중치 · numpy 추론", note: "Git 제외 private/models (없으면 공개용 합성 모델)" },
   { layer: "자료 검색", tech: "BM25 · 동의어 사전", note: "외부 검색 서비스 없음" },
   { layer: "생성형 AI", tech: "Claude API (Anthropic)", note: "구조화 응답 · 인용 검증" },
-  { layer: "운영 DB", tech: "SQLite", note: "선수 · 기록 · 단계 · 이수 · 퀴즈 · 질문 · 사람 검토" },
+  { layer: "운영 DB", tech: "SQLite", note: "선수 · 기록 · 단계 · 이수 · 퀴즈 · 질문" },
   { layer: "배포", tech: "Docker Compose", note: "서버 1개 · 로그인 코드" },
 ];
 
@@ -281,7 +281,7 @@ export function Architecture() {
             <ul className="arch-plain">
               <li>
                 <strong>운영 DB에 저장</strong>
-                <span>선수 이름 · 출생연도 · 경기 기록 · 모델 결과 · 단계 · 교육 이수 · 퀴즈 · 질문과 답 · 접속 · 교육 자료 사람 검토</span>
+                <span>선수 이름 · 출생연도 · 경기 기록 · 모델 결과 · 단계 · 교육 이수 · 퀴즈 · 질문과 답 · 접속</span>
               </li>
               <li>
                 <strong>저장하지 않음</strong>

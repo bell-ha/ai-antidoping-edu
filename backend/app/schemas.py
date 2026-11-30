@@ -241,13 +241,6 @@ class LessonQuiz(BaseModel):
     explanation: str
 
 
-class LessonReview(BaseModel):
-    """사람 검토 표시. status none은 표시 지우기."""
-    status: Literal["reviewed", "needs_fix", "none"]
-    note: str | None = Field(default=None, max_length=1000)
-    at: str | None = None
-
-
 class Survey(BaseModel):
     url: str  # 가명 ID가 채워진 외부 설문 주소
 

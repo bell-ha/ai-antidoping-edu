@@ -203,14 +203,14 @@ def test_no_forbidden_words_in_backend():
 
 # ---------- 시범 모드: 비밀키만 막고, 나머지는 알림 ----------
 
-def test_pilot_mode_starts_with_unreviewed_items_and_warns():
+def test_pilot_mode_starts_and_warns_about_synthetic_model():
     import subprocess
     import sys
 
     env = {**__import__("os").environ, "DEMO_MODE": "0", "SESSION_SECRET": "x" * 32}
     r = subprocess.run([sys.executable, "-c", "import app.main"], env=env, capture_output=True, text=True,
                        cwd=Path(__file__).resolve().parents[1])
-    assert r.returncode == 0 and "사람 검토 전 항목" in r.stderr
+    assert r.returncode == 0 and "사람 검토" not in r.stderr  # 사람 검토 단계는 없앰(2026-11-30)
 
 
 def test_health_needs_no_session():
@@ -233,8 +233,6 @@ def test_pilot_notes_list_expiry_and_synthetic_model(monkeypatch):
 
     from app import main
 
-    monkeypatch.setattr(main.substances, "unreviewed", lambda: [])
-    monkeypatch.setattr(main.retrieve, "unreviewed", lambda: [])
     monkeypatch.setattr(main.predict, "params_source", lambda: "real")
     expires = main.substances.list_expires()
     assert main.pilot_notes(expires) == []

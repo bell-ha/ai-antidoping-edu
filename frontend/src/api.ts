@@ -221,13 +221,6 @@ export interface LibraryDoc extends Omit<LibraryDocSummary, "section_headings" |
   quiz: { question: string; choices: string[]; answer: number; explanation: string } | null;
 }
 
-export type ReviewStatus = "reviewed" | "needs_fix" | "none";
-export interface LessonReview {
-  status: ReviewStatus;
-  note: string | null;
-  at: string | null;
-}
-
 export interface Citation {
   chunk_id: string;
   source: "WADA" | "KADA" | "ADEL";
@@ -347,9 +340,6 @@ export const api = {
   setChecklist: (hidden: boolean) => call<{ hidden: boolean }>("PUT", "/api/admin/checklist", { hidden }),
   library: () => call<LibraryDocSummary[]>("GET", "/api/library"),
   libraryDoc: (docId: string) => call<LibraryDoc>("GET", `/api/library/${encodeURIComponent(docId)}`),
-  reviews: () => call<Record<string, LessonReview>>("GET", "/api/admin/reviews"),
-  setReview: (id: string, status: ReviewStatus, note?: string) =>
-    call<LessonReview>("PUT", `/api/admin/reviews/${encodeURIComponent(id)}`, { status, note: note ?? null }),
   // 공통
   chat: (messages: ChatMessage[]) => call<ChatResponse>("POST", "/api/chat", { messages }),
 };

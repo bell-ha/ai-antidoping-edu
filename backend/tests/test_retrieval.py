@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from app.chat.retrieve import K, _index, get_document, retrieve, unreviewed
+from app.chat.retrieve import K, _index, get_document, retrieve
 
 HERE = Path(__file__).parent
 SETS = {name: yaml.safe_load((HERE / f"{name}.yaml").read_text(encoding="utf-8"))
@@ -28,9 +28,6 @@ def test_irrelevant_query_returns_nothing():
     # 여기서는 겹치는 단어가 없는 질문만 본다.
     assert retrieve("날씨 어때") == []
 
-
-def test_unreviewed_chunks_are_listed():
-    assert len(unreviewed()) == len([c for c in _index().chunks if not c.reviewed])
 
 
 def test_empty_library_returns_no_results():

@@ -127,16 +127,6 @@ def test_names_are_unique_across_tables():
             assert seen.setdefault(key, pid) == pid, name
 
 
-def test_unreviewed_lists_every_pending_entry():
-    """§10 G2: 지금은 전 항목이 검토 전이다. 연구진이 reviewed:true로 바꾸면 이 목록에서 빠진다."""
-    pending = substances.unreviewed()
-    # + KADA 한약재 11종 + 한글 제품명 조회표 + WADA 추출본 + KADA 분류 이름(파일 단위 검토)
-    assert len(pending) == (len(TABLES["substances.json"]["substances"]) + len(TABLES["products.json"]["products"])
-                            + len(HERBS) + 3)
-    assert "herbal_medicine_2025.json:마황" in pending
-    assert "kr_products.json.gz" in pending
-    assert "wada/processed/prohibited_list_2026.json" in pending
-
 
 def test_list_expires_matches_list_version():
     expires = substances.list_expires()

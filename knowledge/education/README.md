@@ -14,7 +14,7 @@ reference: ...           # 근거 문서 이름·조항(raw에 있는 것)
 url: ...
 version: 2026
 summary: ...             # 한 줄 요약
-reviewed: false          # 사람이 검토하면 true
+reviewed: false          # 지금은 쓰지 않음(사람 검토 단계 없음, 2026-11-30)
 quiz:
   question: ...
   choices: [..., ..., ..., ...]   # 4지선다

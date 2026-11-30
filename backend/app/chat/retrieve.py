@@ -134,7 +134,3 @@ def get_document(doc_id: str) -> tuple[dict, tuple[Chunk, ...]] | None:
     """문서 하나의 frontmatter와 섹션 전체(청크 id = 섹션 앵커)."""
     return _documents().get(doc_id)
 
-
-def unreviewed() -> list[str]:
-    """§10 G2: 연구진 검토 전 청크 id."""
-    return [c.id for c in _index().chunks if not c.reviewed]

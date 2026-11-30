@@ -10,7 +10,6 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from app import config
 from app.api import admin, athlete, chat, library, login
-from app.chat import retrieve
 from app.drugs import substances
 from app.model import predict
 
@@ -23,10 +22,9 @@ def pilot_problems(secret: str) -> list[str]:
 
 
 def pilot_notes(today: date) -> list[str]:
-    """시범 모드에서 알려만 주는 것(서버는 뜬다). 사람 검토·실제 모델·유효기간으로는 막지 않기로 함(사용자, 2026-10-23)."""
+    """시범 모드에서 알려만 주는 것(서버는 뜬다). 실제 모델·유효기간으로는 막지 않기로 함(사용자, 2026-10-23).
+    사람 검토 단계는 두지 않기로 함(사용자, 2026-11-30)."""
     notes = []
-    if pending := substances.unreviewed() + retrieve.unreviewed():
-        notes.append(f"사람 검토 전 항목 {len(pending)}개 (reviewed: false)")
     if predict.params_source() != "real":
         notes.append("예측 모델이 합성 데이터 기준입니다. 연구진 모델은 private/models에 넣으세요.")
     if today > (expires := substances.list_expires()):

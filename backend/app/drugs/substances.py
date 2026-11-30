@@ -508,22 +508,6 @@ def class_ko(code: str | None) -> str | None:
     return None
 
 
-def unreviewed() -> list[str]:
-    """사람 검토 전 항목. 시범 모드(DEMO_MODE=0)에서 시작할 때 알림으로 보여 준다(main.pilot_notes)."""
-    substances, products, _ = _tables()
-    out = [f"substances.json:{k}" for k, v in substances["substances"].items() if not v["reviewed"]]
-    out += [f"{'herbal_medicine_2025.json' if v.get('herbal') else 'products.json'}:{k}"
-            for k, v in products["products"].items() if not v["reviewed"]]
-    # 자동 추출본은 파일 단위로 검토한다(추출 방법 + 섹션별 표본 + 예외 테스트) — 사용자·연구진 승인 대기
-    if not _kr()[0]["meta"]["reviewed"]:
-        out.append("kr_products.json.gz")
-    if not _wada()[0]["reviewed"]:
-        out.append(f"wada/processed/prohibited_list_{substances['list_version']}.json")
-    sections = DRUGS / "kada" / "processed" / f"prohibited_sections_ko_{substances['list_version']}.json"
-    if sections.exists() and not json.loads(sections.read_text(encoding="utf-8"))["reviewed"]:
-        out.append(sections.name)
-    return out
-
 
 def list_expires() -> date:
     """§10 G3: 조회표와 WADA 추출본 중 먼저 끝나는 유효일. 매년 1월 1일 새 목록이 발효된다."""
