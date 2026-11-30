@@ -119,30 +119,35 @@ def note(p: Page, x, w, s, bottom) -> float:
 
 
 def steps(p: Page, x, y0, y1, w, items, size=28):
-    """번호 붙은 단계를 y0~y1에 같은 높이의 행으로 나누고 행 사이에 가는 선을 긋는다."""
-    rh = (y1 - y0) / len(items)
-    for i, s in enumerate(items):
-        y = y0 + i * rh
+    """번호 붙은 단계를 y0~y1에 나누어 채운다. 행 높이는 글줄 수에 맞추고 남는 높이는 고르게 나눈다."""
+    ths = [len(wrap(s, size, w - 52)) * size * 1.5 for s in items]
+    extra = (y1 - y0 - sum(ths)) / len(items)
+    y = y0
+    for i, (s, th) in enumerate(zip(items, ths)):
+        rh = th + extra
         p.text(x, y + 26, str(i + 1), size, 700, INK)
         p.text(x + 52, y + 26, s, size, 400, BODY, w - 52)
-        rule(p, x, y + rh, x + w)
+        y += rh
+        rule(p, x, y, x + w)
     rule(p, x, y0, x + w, INK, 2)
 
 
 # ---------------- 사용 설명서 ----------------
-VIDEOS = [  # (제목, 파일, 길이, 순서, 미리보기 그림)
-    ("관리자 사용 영상", "file/video/관리자_사용영상.mp4", "56초",
-     "로그인, 선수 관리, 선수 등록, 경기 기록 입력, 단계 설정, 자료 내려받기 순서로 시연", "video-admin.png"),
-    ("선수 사용 영상", "file/video/선수_사용영상.mp4", "1분 9초",
-     "로그인, 주간 교육 수강과 퀴즈, 금지약물 질의, 학습 기록 확인 순서로 시연", "video-athlete.png"),
+VIDEOS = [  # (번호, 제목, 파일, 길이, [(시작 시각, 장면)], 미리보기 그림)
+    ("4", "관리자 사용 영상", "file/video/관리자_사용영상.mp4", "56초",
+     [("0:03", "로그인"), ("0:13", "선수 관리"), ("0:19", "선수 등록"), ("0:28", "선수 상세"),
+      ("0:32", "경기 기록 입력"), ("0:42", "단계 설정"), ("0:46", "자료 내려받기")], "video-admin.png"),
+    ("5", "선수 사용 영상", "file/video/선수_사용영상.mp4", "1분 9초",
+     [("0:03", "로그인"), ("0:13", "주간 교육 수강"), ("0:27", "퀴즈 풀이"), ("0:34", "금지약물 질의"),
+      ("0:49", "판정 카드 확인"), ("0:55", "출처 확인"), ("0:59", "학습 기록")], "video-athlete.png"),
 ]
 
 TOC_L = [("1", "접속 방법", 3, []),
          ("2", "관리자 기능", None, [("2.1", "선수 등록", 4), ("2.2", "경기 기록 입력", 5),
                                    ("2.3", "진행 현황 확인 및 자료 내려받기", 6), ("2.4", "단계 설정", 7)])]
 TOC_R = [("3", "선수 기능", None, [("3.1", "주간 교육 수강", 8), ("3.2", "금지약물 질의", 9), ("3.3", "학습 기록 확인", 10)]),
-         ("4", "유의 사항", 11, []),
-         ("5", "사용 영상", 12, [])]
+         ("4", "관리자 사용 영상", 11, []),
+         ("5", "선수 사용 영상", 12, [])]
 
 
 COVER = ("도핑 예방 교육 플랫폼", "사용 설명서", "관리자 및 선수 화면 사용 방법")
@@ -151,12 +156,12 @@ COVER = ("도핑 예방 교육 플랫폼", "사용 설명서", "관리자 및 �
 TASKS = [
     ("1", "접속 방법",
          ["웹 브라우저에서 [데모 주소]로 접속",
-          "로그인 화면 오른쪽 [데모 코드] 목록에서 관리자 또는 선수를 선택",
-          "운영 시에는 관리자가 발급한 로그인 코드를 입력하여 로그인",
-          "PC와 휴대폰 모두 같은 주소로 접속하며, 별도 앱 설치는 필요 없음",
+          "[데모 코드] 목록에서 관리자 또는 선수를 선택",
+          "운영 시에는 발급받은 로그인 코드를 입력하여 로그인",
+          "PC와 휴대폰 모두 같은 주소로 접속(앱 설치 불필요)",
           "첫 접속 시 사용 안내가 표시되며, [건너뛰기]로 넘어갈 수 있음"],
          [("login.png", (150, 110, 2580, 1560))], "03-접속-방법",
-         "※ 로그인 코드는 대소문자를 구분하지 않으며, 받은 안내문을 통째로 붙여 넣어도 인식됨"),
+         "※ 로그인 코드는 대소문자를 구분하지 않으며, 받은 안내문을 통째로 붙여 넣어도 인식됨\n※ 데모 환경은 매일 초기화되며, 가상 선수 100명의 경기 기록이 들어 있음\n※ 권장 브라우저: 최신 Chrome, Safari, Edge"),
     ("2.1", "선수 등록",
          ["[선수 관리] 화면에서 [선수 등록] 클릭",
           "이름과 출생연도를 입력하고 [등록하고 코드 받기] 클릭",
@@ -183,21 +188,21 @@ TASKS = [
           "필요하면 [단계 추가] 또는 [가장 높은 단계 빼기]로 단계 수를 조정",
           "[저장하고 단계 다시 나누기] 클릭"],
          [("admin-settings.png", (150, 110, 2580, 1690))], "07-단계-설정",
-         "※ 바뀐 교육 수는 다음 주 월요일부터 적용됨"),
+         "※ 바뀐 교육 수는 다음 주 월요일부터 적용됨\n※ 단계는 교육량을 정하는 기준이며, 도핑 여부와는 관계없음"),
     ("3.1", "주간 교육 수강",
          ["선수 코드로 로그인한 뒤 [첫 교육 듣기] 또는 [다음 교육 듣기] 클릭",
           "교육 내용 확인(밑줄 친 용어를 누르면 풀이 표시)",
           "아래 객관식 퀴즈 1문항을 풀면 해당 교육이 완료됨",
           "[다음 교육]을 눌러 이번 주 교육을 이어서 수강"],
          [("pc-lesson.png", (560, 170, 1760, 1940))], "08-주간-교육-수강",
-         "※ 하루 첫 접속 시, 이미 들은 교육에서 깜짝 퀴즈가 나올 수 있음"),
+         "※ 하루 첫 접속 시, 이미 들은 교육에서 깜짝 퀴즈가 나올 수 있음\n※ 선수 화면에는 단계와 순위가 표시되지 않음"),
     ("3.2", "금지약물 질의",
          ["상단 메뉴에서 [질문하기] 클릭",
           "약 이름(제품명 또는 성분명)이나 규정에 관한 질문을 입력",
           "답변 아래 [2026 금지목록 판정]에서 제품별, 성분별 금지 여부 확인",
           "답변에 사용된 교육과 출처 확인"],
          [("pc-ask.png", (1040, 128, 1480, 1672)), ("pc-ask-card.png", (1040, 128, 1480, 1672))], "09-금지약물-질의",
-         "※ 금지 여부는 판정 카드를 기준으로 함. 답변 문장과 다르면 판정 카드를 따름"),
+         "※ 답변은 생성형 AI가 교육 자료를 근거로 작성함\n※ 금지 여부는 판정 카드를 기준으로 하며, 답변 문장과 다르면 판정 카드를 따름"),
     ("3.3", "학습 기록 확인",
          ["상단 메뉴에서 [내 학습 기록] 클릭",
           "완료한 교육 수와 첫 시도 정답률 확인",
@@ -205,14 +210,6 @@ TASKS = [
           "[지난 질문]에서 이전 질문과 답변 확인"],
          [("history.png", (180, 0, 1240, 810))], "10-학습-기록-확인", None),
 ]
-
-NOTES = [("데모 환경", "매일 초기화되며, 가상 선수 100명의 경기 기록이 들어 있음"),
-         ("AI 답변", "생성형 AI가 교육 자료를 근거로 작성함. 금지 여부는 금지목록 규칙에 따른 판정 카드를 따름"),
-         ("선수 화면", "단계와 순위는 보이지 않고, 주간 교육 개수만 표시됨"),
-         ("단계", "교육량을 정하는 기준이며, 도핑 여부와는 관계없음"),
-         ("로그인 코드", "분실 시 관리자가 선수 상세 화면에서 다시 발급"),
-         ("권장 환경", "최신 Chrome, Safari, Edge 브라우저(PC, 휴대폰)")]
-
 
 def manual() -> list[tuple[str, Page]]:
     out: list[tuple[str, Page]] = []
@@ -275,42 +272,32 @@ def manual() -> list[tuple[str, Page]]:
     for no, title, items, imgs, name, nt in TASKS:
         task(no, title, items, imgs, name, nt)
 
-    # 유의 사항: 표
-    p = Page()
-    title_bar(p, "4", "유의 사항")
-    rows = NOTES
-    rh = (BOT - TOP) / len(rows)
-    rule(p, M, TOP, W - M, INK, 2)
-    for i, (k, v) in enumerate(rows):
-        y = TOP + i * rh
-        p.text(M + 8, y + (rh - 30) / 2 - 4, k, 30, 700, INK)
-        p.text(M + 360, y + (rh - 30) / 2 - 4, v, 30, 400, BODY, W - 2 * M - 360)
-        rule(p, M, y + rh, W - M, INK if i == len(rows) - 1 else RULE, 2 if i == len(rows) - 1 else 1.5)
-    add("11-유의-사항", p)
-
-    # 사용 영상
-    p = Page()
-    title_bar(p, "5", "사용 영상")
-    g = 80
-    vw = (W - 2 * M - g) / 2
-    vh = vw * 810 / 1600
-    for i, (t, f, d, flow, thumb) in enumerate(VIDEOS):
-        x = M + i * (vw + g)
-        p.image(thumb, x, TOP, vw, vh, valign="top")
-        y = TOP + vh + 48
-        p.text(x, y, t, 32, 700, INK)
-        p.text(x + width(t, 32) + 24, y + 4, d, 28, 400, MUTED)
-        rule(p, x, y + 68, x + vw)
-        p.text(x, y + 96, flow, 26, 400, BODY, vw, lh=1.6)
-        p.text(x, y + 200, f, 22, 400, MUTED)
-    add("12-사용-영상", p)
+    # 사용 영상: 장마다 하나(왼쪽 영상, 오른쪽 장면 순서)
+    for no, t, f, d, chapters, thumb in VIDEOS:
+        p = Page()
+        title_bar(p, no, t)
+        vh = BOT - TOP
+        vw = vh * 16 / 9
+        p.image(thumb, M, TOP, vw, vh, valign="top")
+        cx = M + vw + 64
+        cw = W - M - cx
+        p.text(cx, TOP, "장면 순서", 28, 700, INK)
+        rule(p, cx, TOP + 56, cx + cw, INK, 2)
+        rh = (vh - 56 - 60) / len(chapters)
+        for k, (tm, lb) in enumerate(chapters):
+            y = TOP + 56 + k * rh
+            p.text(cx, y + (rh - 28) / 2 - 4, tm, 26, 400, MUTED)
+            p.text(cx + 84, y + (rh - 28) / 2 - 4, lb, 28, 400, BODY, cw - 84)
+            rule(p, cx, y + rh, cx + cw)
+        p.text(cx, BOT - 34, f"재생 시간 {d}", 24, 400, MUTED)
+        add(f"{7 + int(no)}-{t.replace(' ', '-')}", p)
     return out
 
 
 if __name__ == "__main__":
     if "--json" in sys.argv:  # make_pptx.mjs 가 같은 내용을 쓰도록
         import json
-        print(json.dumps({"cover": COVER, "toc": [TOC_L, TOC_R], "tasks": TASKS, "notes": NOTES, "videos": VIDEOS}, ensure_ascii=False))
+        print(json.dumps({"cover": COVER, "toc": [TOC_L, TOC_R], "tasks": TASKS, "videos": VIDEOS}, ensure_ascii=False))
         sys.exit()
     d = OUT / "manual"
     d.mkdir(parents=True, exist_ok=True)

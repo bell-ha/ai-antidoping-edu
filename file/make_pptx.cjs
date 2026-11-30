@@ -129,13 +129,17 @@ for (const [no, t, items, imgs, , nt] of D.tasks) {
     text(s, nt, M, BOT - h, lw, h + 8, { fontSize: pt(24), color: C.muted });
     y1 = BOT - h - 28;
   }
-  const rh = (y1 - TOP) / items.length;
+  // 행 높이는 글줄 수에 맞추고 남는 높이는 고르게 나눈다(make_svg.py 와 같게)
+  const ths = items.map((it) => lines(it, 28, lw - 52) * 42);
+  const extra = (y1 - TOP - ths.reduce((a, b) => a + b, 0)) / items.length;
   hline(s, M, TOP, M + lw, C.ink, 1);
+  let y = TOP;
   items.forEach((it, k) => {
-    const y = TOP + k * rh;
+    const rh = ths[k] + extra;
     text(s, String(k + 1), M, y + 26, 40, 40, { fontSize: pt(28), bold: true, color: C.ink });
     text(s, it, M + 52, y + 26, lw - 52, rh - 40, { fontSize: pt(28), color: C.body });
-    hline(s, M, y + rh, M + lw);
+    y += rh;
+    hline(s, M, y, M + lw);
   });
   const rx = M + lw + 80, rw = W - M - rx;
   if (imgs.length === 1) picture(s, imgs[0][0], imgs[0][1], rx, TOP, rw, BOT - TOP);
@@ -145,41 +149,26 @@ for (const [no, t, items, imgs, , nt] of D.tasks) {
   }
 }
 
-// 11. 유의 사항(표)
-pres.addSection({ title: "참고" });
-{
-  const s = pres.addSlide({ masterName: "본문", sectionTitle: "참고" });
-  title(s, "4", "유의 사항");
-  const rh = (BOT - TOP) / D.notes.length;
-  const n = D.notes.length;
-  const b = (k) => [
-    { type: "solid", pt: k === 0 ? 1 : 0.75, color: k === 0 ? C.ink : C.rule }, { type: "none" },
-    { type: "solid", pt: k === n - 1 ? 1 : 0.75, color: k === n - 1 ? C.ink : C.rule }, { type: "none" },
-  ];
-  const rows = D.notes.map(([k, v], r) => [
-    { text: k, options: { bold: true, color: C.ink, border: b(r) } },
-    { text: v, options: { color: C.body, border: b(r) } },
-  ]);
-  s.addTable(rows, { x: i(M), y: i(TOP), w: i(W - 2 * M), colW: [i(360), i(W - 2 * M - 360)], rowH: i(rh),
-    fontFace: FONT, fontSize: pt(30), valign: "middle", margin: [0, 0, 0, 0.06], lang: "ko-KR" });
-}
-
-// 12. 사용 영상(영상 직접 넣기, 미리보기 그림을 표지로)
-{
-  const s = pres.addSlide({ masterName: "본문", sectionTitle: "참고" });
-  title(s, "5", "사용 영상");
-  const g = 80, vw = (W - 2 * M - g) / 2, vh = (vw * 810) / 1600;
-  D.videos.forEach(([t, f, d, flow, thumb], k) => {
-    const x = M + k * (vw + g);
-    const poster = "data:image/png;base64," + fs.readFileSync(path.join(IMG, thumb)).toString("base64");
-    s.addMedia({ type: "video", path: path.join(ROOT, f), cover: poster, x: i(x), y: i(TOP), w: i(vw), h: i(vh) });
-    s.addShape("rect", { x: i(x), y: i(TOP), w: i(vw), h: i(vh), fill: { type: "none" }, line: { color: C.frame, width: 0.75 } });
-    const y = TOP + vh + 48;
-    text(s, [{ text: t, options: { bold: true, color: C.ink, fontSize: pt(32) } }, { text: "   " + d, options: { color: C.muted, fontSize: pt(28) } }], x, y, vw, 50);
-    hline(s, x, y + 68, x + vw);
-    text(s, flow, x, y + 96, vw, 90, { fontSize: pt(26) });
-    text(s, f, x, y + 200, vw, 36, { fontSize: pt(22), color: C.muted });
+// 11~12. 사용 영상: 장마다 하나(왼쪽 영상, 오른쪽 장면 순서). 미리보기 그림을 표지로 쓴다
+pres.addSection({ title: "사용 영상" });
+for (const [no, t, f, d, chapters, thumb] of D.videos) {
+  const s = pres.addSlide({ masterName: "본문", sectionTitle: "사용 영상" });
+  title(s, no, t);
+  const vh = BOT - TOP, vw = (vh * 16) / 9;
+  const poster = "data:image/png;base64," + fs.readFileSync(path.join(IMG, thumb)).toString("base64");
+  s.addMedia({ type: "video", path: path.join(ROOT, f), cover: poster, x: i(M), y: i(TOP), w: i(vw), h: i(vh) });
+  s.addShape("rect", { x: i(M), y: i(TOP), w: i(vw), h: i(vh), fill: { type: "none" }, line: { color: C.frame, width: 0.75 } });
+  const cx = M + vw + 64, cw = W - M - cx;
+  text(s, "장면 순서", cx, TOP, cw, 44, { fontSize: pt(28), bold: true, color: C.ink });
+  hline(s, cx, TOP + 56, cx + cw, C.ink, 1);
+  const rh = (vh - 56 - 60) / chapters.length;
+  chapters.forEach(([tm, lb], k) => {
+    const y = TOP + 56 + k * rh;
+    text(s, tm, cx, y + (rh - 28) / 2 - 4, 80, 40, { fontSize: pt(26), color: C.muted });
+    text(s, lb, cx + 84, y + (rh - 28) / 2 - 4, cw - 84, 40, { fontSize: pt(28) });
+    hline(s, cx, y + rh, cx + cw);
   });
+  text(s, `재생 시간 ${d}`, cx, BOT - 34, cw, 36, { fontSize: pt(24), color: C.muted });
 }
 
 pres.writeFile({ fileName: OUTFILE }).then(() => {
