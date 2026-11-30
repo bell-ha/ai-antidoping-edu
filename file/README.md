@@ -1,5 +1,7 @@
 # 사용 설명서와 사용 영상
 
+- `도핑_예방_교육_사용_설명서.pptx` 발표용 PowerPoint(12장, 편집 가능). 아래 설명서와 같은 내용이며 마지막 장에 사용 영상 두 편이 들어 있다.
+
 - `manual/` 사용 설명서 12장(SVG, 1920×1080). 발표 자료로도 쓴다.
   표지 → 목차 → 1. 접속 방법 → 2.1~2.4 관리자 기능 → 3.1~3.3 선수 기능 → 4. 유의 사항 → 5. 사용 영상.
   3장의 `[데모 주소]`는 채워서 쓴다.
@@ -10,7 +12,8 @@
 
 다시 만들기
 
-- 설명서: `python3 file/make_svg.py`
+- 설명서(SVG): `python3 file/make_svg.py`
+- PowerPoint: `file/make_pptx.cjs` 머리말 참고(내용은 make_svg.py 에서 가져온다)
 - 영상: `file/make_video.mjs` 머리말 참고(Playwright로 더미 데이터 화면을 녹화하고 ffmpeg로 자막을 입혀 mp4로 만든다)
 
 SVG는 HTML 없이 글자·도형·그림만 써서 PowerPoint·Keynote·Figma에 그대로 넣을 수 있다. 글꼴은 Noto Sans KR(없으면 Apple SD Gothic Neo·맑은 고딕).
